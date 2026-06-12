@@ -89,7 +89,7 @@
             transition: opacity 0.2s ease;
         }
 
-        /* WebKit 音频控件：透明背景 + 颜色跟随歌词 */
+        /* WebKit 音频控件美化 */
         :root {
             --audio-filter: brightness(0) invert(1);
         }
@@ -141,9 +141,8 @@
     </div>
 
     <script>
-        // ===== 从 URL 获取参数 =====
+        // 传参
         const params = new URLSearchParams(window.location.search);
-        const MUSIC_ID  = parseInt(params.get('id')) || 0;
         const MUSIC_URL = params.get('music') || '';
         const LRC_URL   = params.get('lrc') || '';
         const BG_URL    = params.get('bg') || '';
@@ -152,13 +151,13 @@
         if (!['left', 'center', 'right'].includes(lrc_pos)) lrc_pos = 'center';
         if (!['light', 'dark'].includes(lrc_color)) lrc_color = 'light';
 
-        // 必填参数校验
+        // 校验
         if (!MUSIC_URL || !LRC_URL) {
             document.body.innerHTML = '<div style="color:#f88;text-align:center;padding:40px;font-size:18px;">错误：缺少必要参数。请提供 music 和 lrc 参数。</div>';
             throw new Error('缺少必要参数');
         }
 
-        // 设置背景
+        // 背景
         if (BG_URL) {
             document.body.classList.add('has-bg');
             document.body.style.backgroundImage = `url('${encodeURI(BG_URL)}')`;
@@ -181,27 +180,19 @@
         };
         let lrcObj = null, liHeight = 0, containerHeight = 0;
 
-        // 强制单曲循环
+        // 单曲循环
         doms.audio.loop = true;
 
-        // 尝试自动播放
-        doms.audio.play().catch(e => console.log("自动播放被阻止:", e));
+        // 自动播放
+        doms.audio.play();
 
-        // ===== 播放量统计 =====
-        if (MUSIC_ID > 0) {
-            doms.audio.addEventListener("play", () => {
-                fetch('/api.php?route=/music/' + MUSIC_ID + '/play', { method: 'POST' })
-                    .catch(e => console.log("播放量统计失败:", e));
-            });
-        }
-
+        // 解析歌词
         function parseLRC(lrc) {
             let result = [];
             lrc.split("\n").forEach(line => {
                 let arr = line.split("]");
                 if (!arr[1]) return;
                 let timeParts = arr[0].substring(1).split(":");
-                // 支持 [mm:ss.xx], [hh:mm:ss.xx], [mm:ss.xxx] 等格式
                 let time = 0;
                 if (timeParts.length === 3) {
                     time = +timeParts[0] * 3600 + +timeParts[1] * 60 + +timeParts[2];
@@ -213,6 +204,7 @@
             return result;
         }
 
+        // 创建元素
         function createElement(obj) {
             let frag = document.createDocumentFragment();
             obj.forEach(item => {
@@ -223,6 +215,7 @@
             doms.ul.appendChild(frag);
         }
 
+        // 查找索引
         function findIndex(lrcObj) {
             let adjustedTime = doms.audio.currentTime + 0.1;
             if (adjustedTime < lrcObj[0].time) return 0;
@@ -233,6 +226,7 @@
             return 0;
         }
 
+        // 设置偏移量
         function setOffset() {
             if (!lrcObj) return;
             let index = findIndex(lrcObj);
@@ -245,6 +239,7 @@
             if (currentLi) currentLi.classList.add("active");
         }
 
+        // 自动隐藏
         function initAutoHide() {
             const audio = doms.audio;
             const wrapper = doms.wrapper;
@@ -267,6 +262,7 @@
             }
         }
 
+        // 加载歌词
         async function loadLRC() {
             try {
                 const resp = await fetch(LRC_URL);
@@ -281,8 +277,7 @@
                 doms.audio.addEventListener("timeupdate", setOffset);
                 initAutoHide();
             } catch (error) {
-                console.error("加载歌词失败:", error);
-                doms.ul.innerHTML = '<li style="color:#ff8888;">歌词加载失败，请检查网络或稍后重试。</li>';
+                doms.ul.innerHTML = '<li style="color:#ff8888;">歌词加载失败</li>';
             }
         }
 
