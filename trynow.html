@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRMusic - TryNow</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #111;
+            color: #eee;
+            font-family: system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .card {
+            background: #1e1e1e;
+            padding: 40px 36px;
+            border-radius: 12px;
+            width: 460px;
+            max-width: 94vw;
+        }
+        h1 { font-size: 20px; font-weight: 600; margin-bottom: 24px; }
+        .field { margin-bottom: 18px; }
+        .field label { display: block; font-size: 13px; color: #aaa; margin-bottom: 5px; }
+        .field input[type="text"], .field input[type="url"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #2a2a2a;
+            color: #eee;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .field input:focus { border-color: #666; }
+        .field .radio-group { display: flex; gap: 18px; margin-top: 4px; }
+        .field .radio-group label {
+            display: flex; align-items: center; gap: 5px;
+            font-size: 14px; color: #eee; cursor: pointer;
+        }
+        .field .radio-group input { accent-color: #888; cursor: pointer; }
+        .required::after { content: " *"; color: #e66; }
+        .btn {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 6px;
+            background: #eee;
+            color: #111;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: background 0.2s;
+        }
+        .btn:hover { background: #fff; }
+        .output { margin-top: 20px; display: none; }
+        .output textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #2a2a2a;
+            color: #7cf;
+            font-size: 13px;
+            font-family: 'Cascadia Code', 'Consolas', monospace;
+            resize: none;
+            outline: none;
+            word-break: break-all;
+        }
+        .output .hint { font-size: 12px; color: #888; margin-top: 6px; }
+        .output .copy-btn {
+            margin-top: 8px;
+            padding: 7px 16px;
+            border: 1px solid #444;
+            border-radius: 5px;
+            background: transparent;
+            color: #ccc;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .output .copy-btn:hover { border-color: #888; color: #fff; }
+        .error { color: #e66; font-size: 13px; margin-top: 4px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>CRMusic TryNow</h1>
+
+        <div class="field">
+            <label for="base">BaseURL</label>
+            <input type="url" id="base" placeholder="https://example.com/crmusic.html (留空自动适配)">
+        </div>
+
+        <div class="field">
+            <label class="required" for="music">音频链接</label>
+            <input type="url" id="music" placeholder="https://example.com/song.mp3">
+        </div>
+
+        <div class="field">
+            <label class="required" for="lrc">歌词链接</label>
+            <input type="url" id="lrc" placeholder="https://example.com/song.lrc">
+        </div>
+
+        <div class="field">
+            <label for="bg">背景图片链接</label>
+            <input type="url" id="bg" placeholder="https://example.com/bg.jpg">
+        </div>
+
+        <div class="field">
+            <label>歌词对齐</label>
+            <div class="radio-group">
+                <label><input type="radio" name="lrcpos" value="left"> 左对齐</label>
+                <label><input type="radio" name="lrcpos" value="center" checked> 居中</label>
+                <label><input type="radio" name="lrcpos" value="right"> 右对齐</label>
+            </div>
+        </div>
+
+        <div class="field">
+            <label>歌词颜色</label>
+            <div class="radio-group">
+                <label><input type="radio" name="color" value="light" checked> 浅色</label>
+                <label><input type="radio" name="color" value="dark"> 深色</label>
+            </div>
+        </div>
+
+        <button class="btn" id="generateBtn">生成链接</button>
+        <div class="error" id="errorMsg">请填写音频链接和歌词链接</div>
+
+        <div class="output" id="outputArea">
+            <textarea id="resultLink" rows="3" readonly></textarea>
+            <div class="hint">将此链接分享或在浏览器中打开即可播放</div>
+            <button class="copy-btn" id="copyBtn">复制链接</button>
+        </div>
+    </div>
+
+    <script>
+        function getBase() {
+            const custom = document.getElementById('base').value.trim();
+            if (custom) return custom;
+            return location.pathname.replace(/trynow\.html$/i, 'crmusic.html');
+        }
+
+        document.getElementById('generateBtn').addEventListener('click', function() {
+            const music = document.getElementById('music').value.trim();
+            const lrc = document.getElementById('lrc').value.trim();
+            const bg = document.getElementById('bg').value.trim();
+            const lrcpos = document.querySelector('input[name="lrcpos"]:checked').value;
+            const color = document.querySelector('input[name="color"]:checked').value;
+
+            if (!music || !lrc) {
+                document.getElementById('errorMsg').style.display = 'block';
+                document.getElementById('outputArea').style.display = 'none';
+                return;
+            }
+            document.getElementById('errorMsg').style.display = 'none';
+
+            let params = '?music=' + encodeURIComponent(music) + '&lrc=' + encodeURIComponent(lrc);
+            if (bg) params += '&bg=' + encodeURIComponent(bg);
+            params += '&lrcpos=' + lrcpos + '&color=' + color;
+
+            const link = getBase() + params;
+            document.getElementById('resultLink').value = link;
+            document.getElementById('outputArea').style.display = 'block';
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', function() {
+            const textarea = document.getElementById('resultLink');
+            textarea.select();
+            navigator.clipboard.writeText(textarea.value).catch(function() {
+                document.execCommand('copy');
+            });
+        });
+    </script>
+</body>
+</html>

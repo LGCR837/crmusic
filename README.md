@@ -7,40 +7,41 @@
 ## 使用方式
 
 所有配置通过 **URL 查询参数** 传入，无需后端渲染。
+可以使用 `trynow.html` 自动生成对应的 URL 链接。
 
 ### 参数说明
 
 | 参数 | 必填 | 说明 |
 |------|------|------|
-| `music` | ✅ | 音频文件 URL（支持 mp3 / ogg / wav 等） |
-| `lrc`   | ✅ | 歌词文件 URL（.lrc 格式） |
-| `bg`    | ❌ | 背景图片 URL |
-| `lrc_pos` | ❌ | 歌词对齐方式：`left` / `center` / `right`（默认 `center`） |
-| `lrc_color` | ❌ | 歌词颜色模式：`light`（浅色，默认） / `dark`（深色） |
+| music | 必填 | 音频文件 URL（支持 mp3 / ogg / wav 等） |
+| lrc | 必填 | 歌词文件 URL（.lrc 格式） |
+| bg | 可选 | 背景图片 URL |
+| lrcpos | 可选 | 歌词对齐方式：`left` / `center` / `right`（默认 `center`） |
+| color | 可选 | 歌词颜色模式：`light`（浅色，默认） / `dark`（深色） |
 
 ### 示例
 
 ```
-crmusic.html?music=https%3A%2F%2Fkuaichuancloud.com%2Ff%2F4jUd%2FUmbrellaMatteRemix.mp3&lrc=https%3A%2F%2Fkuaichuancloud.com%2Ff%2FA8fA%2FUmbrellaMatteRemix.lrc&bg=https%3A%2F%2Fkuaichuancloud.com%2Ff%2FXLsG%2Fonedayinkivotos2.jpg
+crmusic.html?music=https%3A%2F%2Fkuaichuancloud.com%2Ff%2F4jUd%2FUmbrellaMatteRemix.mp3&lrc=https%3A%2F%2Fkuaichuancloud.com%2Ff%2FA8fA%2FUmbrellaMatteRemix.lrc&bg=https%3A%2F%2Fkuaichuancloud.com%2Ff%2FXLsG%2Fonedayinkivotos2.jpg&lrcpos=center&color=light
 ```
 
 ---
 
 ## 功能特性
 
-- ✅ **单文件** — 只有一个 HTML 文件，无需构建、无需安装任何依赖
-- ✅ **歌词同步** — 自动解析标准 LRC 格式，实时滚动显示当前歌词行
-- ✅ **背景图** — 支持自定义背景图，全屏覆盖
-- ✅ **歌词样式** — 支持浅色/深色两种颜色模式，左/中/右三种对齐方式
-- ✅ **控制栏自动隐藏** — PC 端鼠标悬停显示，移动端触摸后 5 秒自动隐藏
-- ✅ **单曲循环** — 内置 `loop` 属性确保单曲循环播放
-- ✅ **响应式布局** — 适配桌面端与移动端
+- **单文件** — 只有一个 HTML 文件，无需构建、无需安装任何依赖
+- **歌词同步** — 自动解析标准 LRC 格式，实时滚动显示当前歌词行
+- **背景图** — 支持自定义背景图，全屏覆盖
+- **歌词样式** — 支持浅色/深色两种颜色模式，左/中/右三种对齐方式
+- **控制栏自动隐藏** — PC 端鼠标悬停显示，移动端触摸后 5 秒自动隐藏
+- **单曲循环** — 内置 `loop` 属性确保单曲循环播放
+- **响应式布局** — 适配桌面端与移动端
 
 ---
 
 ## 歌词格式
 
-支持标准 LRC 格式，时间戳写法如下：
+支持标准 LRC 格式，写法如下：
 
 ```
 [00:00.00] 歌曲标题（将自动设为页面标题）

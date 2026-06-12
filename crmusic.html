@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<!-- 
+CRMusic - 一个简洁轻量的单文件 HTML 音乐播放器
+Powered by LGCR837
+-->
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -42,7 +46,7 @@
         div.container {
             width: 100%;
             height: 100vh;
-            overflow: hidden;
+            overflow-y: auto;
             padding-bottom: 100px;
             box-sizing: border-box;
         }
@@ -76,8 +80,8 @@
         }
 
         .container ul {
-            transition: transform 0.3s ease-out;
-            will-change: transform;
+            padding-top: calc(50vh - 50px);
+            padding-bottom: calc(50vh - 50px);
         }
 
         audio {
@@ -123,6 +127,7 @@
             word-break: break-word;
             max-width: 90vw;
             margin: 0 auto;
+            cursor: pointer;
         }
 
         li.active {
@@ -146,10 +151,10 @@
         const MUSIC_URL = params.get('music') || '';
         const LRC_URL   = params.get('lrc') || '';
         const BG_URL    = params.get('bg') || '';
-        let lrc_pos   = params.get('lrc_pos') || 'center';
-        let lrc_color = params.get('lrc_color') || 'light';
-        if (!['left', 'center', 'right'].includes(lrc_pos)) lrc_pos = 'center';
-        if (!['light', 'dark'].includes(lrc_color)) lrc_color = 'light';
+        let lrcpos   = params.get('lrcpos') || 'center';
+        let color = params.get('color') || 'light';
+        if (!['left', 'center', 'right'].includes(lrcpos)) lrcpos = 'center';
+        if (!['light', 'dark'].includes(color)) color = 'light';
 
         // 校验
         if (!MUSIC_URL || !LRC_URL) {
@@ -164,21 +169,28 @@
         }
 
         // 歌词颜色
-        if (lrc_color === 'dark') document.body.classList.add('dark-lrc');
+        if (color === 'dark') document.body.classList.add('dark-lrc');
 
         // 歌词位置
-        document.querySelector('.container').classList.add('container-' + lrc_pos);
+        document.querySelector('.container').classList.add('container-' + lrcpos);
 
         // 音频源
         document.querySelector('audio').src = MUSIC_URL;
 
+        // 元素引用
         const doms = {
             ul: document.querySelector("ul"),
             audio: document.querySelector("audio"),
             container: document.querySelector(".container"),
             wrapper: document.querySelector(".audio-wrapper")
         };
-        let lrcObj = null, liHeight = 0, containerHeight = 0;
+        let lrcObj = null;
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+        let isManualScroll = false, wasManualScroll = false;
+        let lastIndex = -1;
+        let programmaticUntil = 0;
+        let scrollTimer = null;
+        const SCROLL_RESUME = isMobile ? 5000 : 3000;
 
         // 单曲循环
         doms.audio.loop = true;
@@ -210,6 +222,7 @@
             obj.forEach(item => {
                 let li = document.createElement("li");
                 li.textContent = item.text;
+                li.dataset.time = item.time;
                 frag.appendChild(li);
             });
             doms.ul.appendChild(frag);
@@ -227,23 +240,63 @@
         }
 
         // 设置偏移量
-        function setOffset() {
+        function autoScroll() {
             if (!lrcObj) return;
             let index = findIndex(lrcObj);
             index = Math.max(0, Math.min(index, lrcObj.length - 1));
-            let offset = containerHeight / 2 - (index + 0.5) * liHeight;
-            doms.ul.style.transform = `translateY(${offset}px)`;
             let active = document.querySelector(".active");
             if (active) active.classList.remove("active");
-            let currentLi = doms.ul.children[index];
-            if (currentLi) currentLi.classList.add("active");
+            let li = doms.ul.children[index];
+            if (li) li.classList.add("active");
+            if (!isManualScroll && li && index !== lastIndex) {
+                let half = doms.container.clientHeight / 2;
+                let target = li.offsetTop + li.offsetHeight / 2 - half;
+                programmaticUntil = Date.now() + 600;
+                doms.container.scrollTo({ top: target, behavior: 'smooth' });
+                wasManualScroll = false;
+            }
+            lastIndex = index;
         }
+
+        // 点击事件
+        doms.ul.addEventListener('click', function(e) {
+            let li = e.target.closest('li');
+            if (!li || li.dataset.time === undefined) return;
+            doms.audio.currentTime = parseFloat(li.dataset.time);
+            isManualScroll = false;
+            clearTimeout(scrollTimer);
+        });
+
+        // 手动滚动事件
+        function enterManualMode() {
+            isManualScroll = true;
+            wasManualScroll = false;
+            clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(function() {
+                isManualScroll = false;
+                wasManualScroll = true;
+                autoScroll();
+            }, SCROLL_RESUME);
+        }
+
+        // 滚动事件
+        if (!isMobile) {
+            doms.container.addEventListener('wheel', enterManualMode, { passive: true });
+        } else {
+            doms.container.addEventListener('touchmove', enterManualMode, { passive: true });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                if (doms.audio.paused) doms.audio.play().catch(function() {}); else doms.audio.pause();
+            }
+        });
 
         // 自动隐藏
         function initAutoHide() {
             const audio = doms.audio;
             const wrapper = doms.wrapper;
-            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
             if (!isMobile) {
                 audio.classList.remove('audio-hidden');
                 wrapper.addEventListener('mouseenter', () => audio.classList.remove('audio-hidden'));
@@ -271,16 +324,15 @@
                 lrcObj = parseLRC(lrcText);
                 createElement(lrcObj);
                 if (lrcObj[0]?.text.trim()) document.title = lrcObj[0].text.trim();
-                containerHeight = doms.container.clientHeight;
-                liHeight = doms.ul.children[0].clientHeight;
-                setOffset();
-                doms.audio.addEventListener("timeupdate", setOffset);
+                autoScroll();
+                doms.audio.addEventListener("timeupdate", autoScroll);
                 initAutoHide();
             } catch (error) {
                 doms.ul.innerHTML = '<li style="color:#ff8888;">歌词加载失败</li>';
             }
         }
 
+        // 页面加载完成事件
         window.addEventListener('DOMContentLoaded', loadLRC);
     </script>
 </body>
