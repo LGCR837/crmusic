@@ -115,9 +115,10 @@
         <div class="field">
             <label>歌词对齐</label>
             <div class="radio-group">
-                <label><input type="radio" name="lrcpos" value="left"> 左对齐</label>
-                <label><input type="radio" name="lrcpos" value="center" checked> 居中</label>
-                <label><input type="radio" name="lrcpos" value="right"> 右对齐</label>
+                <label><input type="radio" name="pos" value="left"> 左对齐</label>
+                <label><input type="radio" name="pos" value="center" checked> 居中</label>
+                <label><input type="radio" name="pos" value="right"> 右对齐</label>
+                <label><input type="radio" name="pos" value="none"> 隐藏</label>
             </div>
         </div>
 
@@ -150,7 +151,7 @@
             const music = document.getElementById('music').value.trim();
             const lrc = document.getElementById('lrc').value.trim();
             const bg = document.getElementById('bg').value.trim();
-            const lrcpos = document.querySelector('input[name="lrcpos"]:checked').value;
+            const pos = document.querySelector('input[name="pos"]:checked').value;
             const color = document.querySelector('input[name="color"]:checked').value;
 
             if (!music || !lrc) {
@@ -162,7 +163,7 @@
 
             let params = '?music=' + encodeURIComponent(music) + '&lrc=' + encodeURIComponent(lrc);
             if (bg) params += '&bg=' + encodeURIComponent(bg);
-            params += '&lrcpos=' + lrcpos + '&color=' + color;
+            params += '&pos=' + pos + '&color=' + color;
 
             const link = getBase() + params;
             document.getElementById('resultLink').value = link;

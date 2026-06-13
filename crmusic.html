@@ -153,9 +153,9 @@
         const MUSIC_URL = params.get('music') || '';
         const LRC_URL   = params.get('lrc') || '';
         const BG_URL    = params.get('bg') || '';
-        let lrcpos   = params.get('lrcpos') || 'center';
+        let pos   = params.get('pos') || 'center';
         let color = params.get('color') || 'light';
-        if (!['left', 'center', 'right'].includes(lrcpos)) lrcpos = 'center';
+        if (!['left', 'center', 'right', 'none'].includes(pos)) pos = 'center';
         if (!['light', 'dark'].includes(color)) color = 'light';
 
         // 校验
@@ -174,7 +174,11 @@
         if (color === 'dark') document.body.classList.add('dark-lrc');
 
         // 歌词位置
-        document.querySelector('.container').classList.add('container-' + lrcpos);
+        if (pos === 'none') {
+            document.querySelector('.container').style.display = 'none';
+        } else {
+            document.querySelector('.container').classList.add('container-' + pos);
+        }
 
         // 音频源
         document.querySelector('audio').src = MUSIC_URL;
@@ -327,11 +331,45 @@
             doms.container.addEventListener('touchmove', enterManualMode, { passive: true });
         }
 
-        // 空格监听
+        // 键盘事件
         document.addEventListener('keydown', function(e) {
-            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (e.code === 'Space') {
                 e.preventDefault();
                 if (doms.audio.paused) doms.audio.play().catch(function() {}); else doms.audio.pause();
+            } else if (e.code === 'ArrowUp') {
+                e.preventDefault();
+                doms.audio.volume = Math.min(1, Math.round((doms.audio.volume + 0.1) * 10) / 10);
+            } else if (e.code === 'ArrowDown') {
+                e.preventDefault();
+                doms.audio.volume = Math.max(0, Math.round((doms.audio.volume - 0.1) * 10) / 10);
+            } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+                e.preventDefault();
+                if (!lrcObj || lrcObj.length === 0) return;
+                let cur = doms.audio.currentTime;
+                let idx = findIndex(lrcObj);
+                idx = Math.max(0, Math.min(idx, lrcObj.length - 1));
+                let target;
+                if (e.code === 'ArrowLeft') {
+                    if (idx === 0) {
+                        target = 0;
+                        if (cur - target > 10) target = cur - 10;
+                    } else {
+                        target = lrcObj[idx - 1].time;
+                        if (cur - target > 10) target = cur - 10;
+                    }
+                } else {
+                    if (idx === lrcObj.length - 1) {
+                        target = doms.audio.duration || cur + 10;
+                        if (target - cur > 10) target = cur + 10;
+                    } else {
+                        target = lrcObj[idx + 1].time;
+                        if (target - cur > 10) target = cur + 10;
+                    }
+                }
+                doms.audio.currentTime = Math.max(0, target);
+                isManualScroll = false;
+                clearTimeout(scrollTimer);
             }
         });
 
