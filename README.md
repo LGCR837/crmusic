@@ -59,7 +59,7 @@ crmusic.html?music=https%3A%2F%2Fkuaichuancloud.com%2Ff%2F4jUd%2FUmbrellaMatteRe
 
 ## 开源许可
 
-本项目基于 [MIT](./LICENSE) 协议开源。
+[MIT LICENSE](./LICENSE)
 
 Copyright © 2026 LGCR837
 Powered by LGCR837
