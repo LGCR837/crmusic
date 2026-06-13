@@ -36,6 +36,18 @@
             background-repeat: no-repeat;
         }
 
+        .video-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -1;
+            pointer-events: none;
+            user-select: none;
+        }
+
         /* 深色歌词 */
         body.dark-lrc {
             --text-color: #222222;
@@ -142,6 +154,7 @@
     </style>
 </head>
 <body>
+    <video class="video-bg" id="videoBg" muted loop autoplay playsinline style="display:none;"></video>
     <div class="container"><ul></ul></div>
     <div class="audio-wrapper">
         <audio controls autoplay loop></audio>
@@ -153,6 +166,7 @@
         const MUSIC_URL = params.get('music') || '';
         const LRC_URL   = params.get('lrc') || '';
         const BG_URL    = params.get('bg') || '';
+        const VIDEO_URL = params.get('video') || '';
         let pos   = params.get('pos') || 'center';
         let color = params.get('color') || 'light';
         if (!['left', 'center', 'right', 'none'].includes(pos)) pos = 'center';
@@ -168,6 +182,14 @@
         if (BG_URL) {
             document.body.classList.add('has-bg');
             document.body.style.backgroundImage = `url('${encodeURI(BG_URL)}')`;
+        }
+
+        // 视频背景
+        if (VIDEO_URL) {
+            const videoEl = document.getElementById('videoBg');
+            videoEl.src = VIDEO_URL;
+            videoEl.style.display = 'block';
+            videoEl.play().catch(function() {});
         }
 
         // 歌词颜色

@@ -73,8 +73,8 @@
             word-break: break-all;
         }
         .output .hint { font-size: 12px; color: #888; margin-top: 6px; }
-        .output .copy-btn {
-            margin-top: 8px;
+        .output .btn-group { margin-top: 8px; display: flex; gap: 10px; }
+        .output .btn-group button {
             padding: 7px 16px;
             border: 1px solid #444;
             border-radius: 5px;
@@ -84,7 +84,20 @@
             cursor: pointer;
             transition: all 0.2s;
         }
-        .output .copy-btn:hover { border-color: #888; color: #fff; }
+        .output .btn-group button:hover { border-color: #888; color: #fff; }
+        .demo-btn {
+            width: 100%;
+            padding: 9px;
+            border: 1px dashed #444;
+            border-radius: 6px;
+            background: transparent;
+            color: #999;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 6px;
+        }
+        .demo-btn:hover { border-color: #888; color: #eee; }
         .error { color: #e66; font-size: 13px; margin-top: 4px; display: none; }
     </style>
 </head>
@@ -113,6 +126,11 @@
         </div>
 
         <div class="field">
+            <label for="video">视频背景链接</label>
+            <input type="url" id="video" placeholder="https://example.com/bg.mp4">
+        </div>
+
+        <div class="field">
             <label>歌词对齐</label>
             <div class="radio-group">
                 <label><input type="radio" name="pos" value="left"> 左对齐</label>
@@ -130,13 +148,17 @@
             </div>
         </div>
 
+        <button class="demo-btn" id="demoBtn">填入示例音频</button>
         <button class="btn" id="generateBtn">生成链接</button>
         <div class="error" id="errorMsg">请填写音频链接和歌词链接</div>
 
         <div class="output" id="outputArea">
             <textarea id="resultLink" rows="3" readonly></textarea>
             <div class="hint">将此链接分享或在浏览器中打开即可播放</div>
-            <button class="copy-btn" id="copyBtn">复制链接</button>
+            <div class="btn-group">
+                <button id="copyBtn">复制链接</button>
+                <button id="openBtn">打开 URL</button>
+            </div>
         </div>
     </div>
 
@@ -151,6 +173,7 @@
             const music = document.getElementById('music').value.trim();
             const lrc = document.getElementById('lrc').value.trim();
             const bg = document.getElementById('bg').value.trim();
+            const video = document.getElementById('video').value.trim();
             const pos = document.querySelector('input[name="pos"]:checked').value;
             const color = document.querySelector('input[name="color"]:checked').value;
 
@@ -163,6 +186,7 @@
 
             let params = '?music=' + encodeURIComponent(music) + '&lrc=' + encodeURIComponent(lrc);
             if (bg) params += '&bg=' + encodeURIComponent(bg);
+            if (video) params += '&video=' + encodeURIComponent(video);
             params += '&pos=' + pos + '&color=' + color;
 
             const link = getBase() + params;
@@ -176,6 +200,16 @@
             navigator.clipboard.writeText(textarea.value).catch(function() {
                 document.execCommand('copy');
             });
+        });
+
+        document.getElementById('openBtn').addEventListener('click', function() {
+            const link = document.getElementById('resultLink').value;
+            if (link) window.open(link, '_blank');
+        });
+
+        document.getElementById('demoBtn').addEventListener('click', function() {
+            document.getElementById('music').value = 'https://kuaichuancloud.com/f/4jUd/UmbrellaMatteRemix.mp3';
+            document.getElementById('lrc').value = 'https://kuaichuancloud.com/f/A8fA/UmbrellaMatteRemix.lrc';
         });
     </script>
 </body>
