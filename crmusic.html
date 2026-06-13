@@ -200,6 +200,25 @@
         // 自动播放
         doms.audio.play();
 
+        // 防止息屏
+        let wakeLock = null;
+        async function requestWakeLock() {
+            if (!('wakeLock' in navigator)) return;
+            try {
+                if (wakeLock) await wakeLock.release();
+                wakeLock = await navigator.wakeLock.request('screen');
+                wakeLock.addEventListener('release', () => { wakeLock = null; });
+            } catch (e) { wakeLock = null; }
+        }
+        function releaseWakeLock() {
+            if (wakeLock) { wakeLock.release(); wakeLock = null; }
+        }
+        doms.audio.addEventListener('play', requestWakeLock);
+        doms.audio.addEventListener('pause', releaseWakeLock);
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible' && !doms.audio.paused) requestWakeLock();
+        });
+
         // 解析歌词
         function parseLRC(lrc) {
             let result = [];
